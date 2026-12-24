@@ -1,0 +1,235 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RedLine: pilotos y cuentas</title>
+<meta name="claude:search" content="Control de una pista de motos. Se registra cada piloto con su exoneración firmada y descargable en PDF, se anota lo que consume y se cobra por cuenta, con resumen del día.">
+<style>
+:root{color-scheme:dark;--bg:#111418;--panel:#1b2027;--line:#343c48;--tx:#f2f4f7;--mut:#9aa4b2;--red:#e30613;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:16px;display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:860px){main{grid-template-columns:380px 1fr;align-items:start}#prev{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px)}}
+section{background:var(--panel);border-radius:12px;padding:16px}
+h1{font-size:20px;margin:0 0 12px;border-bottom:3px solid var(--red);padding-bottom:8px}
+label{display:block;font-weight:700;margin:12px 0 6px;font-size:14px}
+input{width:100%;background:transparent;border:1px solid var(--line);border-radius:10px;color:var(--tx);padding:11px;font:inherit}
+#pad{width:100%;aspect-ratio:3/1;background:#fff;border-radius:10px;touch-action:none;display:block}
+button{width:100%;margin-top:10px;padding:13px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--tx);font:700 15px system-ui;cursor:pointer}
+#dl{background:var(--red);border-color:var(--red);color:#fff}
+#pv{width:100%;display:block;background:#fff;border-radius:6px}
+#msg{color:var(--mut);font-size:14px;min-height:20px;margin:8px 0 0}
+[hidden]{display:none!important}
+nav{display:flex;gap:8px;max-width:1100px;margin:auto;padding:12px 16px 0}nav button{margin:0}
+.on{background:#fff!important;color:#111!important}
+.row{display:flex;gap:8px;align-items:center}.row>:first-child{flex:1;min-width:0}.row button{width:auto;margin:0;padding:8px 14px}
+.it{border-bottom:1px solid var(--line);padding:10px 0;cursor:default}
+.wide{grid-column:1/-1;max-width:640px;width:100%;margin:auto}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid button{margin:0}
+.big{font-size:22px;font-weight:700;margin:12px 0}
+.act{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}.act button{width:auto;margin:0;padding:7px 12px;font-size:14px}
+.ok{color:#4ade80;font-weight:700}.agotado{background:var(--red)!important;border-color:var(--red)!important;cursor:not-allowed}.cant{width:84px;padding:7px}h3{grid-column:1/-1;margin:8px 0 0;font-size:15px}
+</style></head><body><nav><button id="nCli" class="on">Clientes</button><button id="nProd">Productos</button></nav>
+<p id="aviso" role="status" style="text-align:center;color:#ffb4b4;margin:8px"></p>
+<main id="vLista"><section class="wide"><button id="nuevo" style="margin-top:0;background:var(--red)">Nuevo piloto</button>
+<label for="dia">Día</label><input id="dia" type="date"><div id="resumen" class="it"></div>
+<label for="busca">Buscar por nombre o cédula (todos los días)</label><input id="busca"><div id="lista"></div></section></main>
+<main id="vProd" hidden><section class="wide"><h1>Productos y precios</h1>
+<label for="pn">Producto</label><input id="pn" placeholder="Papitas, gaseosa, entrada a pista">
+<label for="pp">Precio</label><input id="pp" inputmode="numeric"><label for="ps">Cantidad disponible (vacío = sin control)</label><input id="ps" inputmode="numeric"><button id="padd">Guardar producto</button><div id="plist"></div><h1 style="margin-top:20px">Respaldo</h1><button id="exp">Exportar respaldo</button><button id="impb">Importar respaldo</button><input type="file" id="imp" accept=".json,application/json" hidden></section></main>
+<main id="vCli" hidden><div class="wide grid"><button id="tEx" class="on">Exoneración</button><button id="tCu">Cuenta</button></div>
+<section id="cuenta" class="wide" hidden><h1 id="quien"></h1><div id="menu" class="grid"></div><div id="items"></div>
+<div id="saldo" class="big"></div><div class="grid"><button id="efe">Todo en efectivo</button><button id="tra">Todo por transferencia</button></div>
+<div id="pagos"></div></section>
+<section id="exo"><h1>Exoneración</h1>
+<label for="nombre">Nombre completo</label><input id="nombre" autocomplete="off">
+<label for="cedula">Cédula de ciudadanía</label><input id="cedula" inputmode="numeric">
+<label for="expedida">Expedida en</label><input id="expedida">
+<label for="fecha">Fecha</label><input id="fecha" type="date">
+<label for="eps">EPS</label><input id="eps">
+<label for="celular">Celular</label><input id="celular" type="tel">
+<label for="emergencia">Teléfono de emergencia</label><input id="emergencia" type="tel">
+<label>Firma con el dedo</label><canvas id="pad" width="900" height="300"></canvas>
+<button id="clr">Borrar firma</button><div id="conf" hidden><p>¿Seguro que quieres borrar la firma?</p><div class="grid"><button id="no">No, conservarla</button><button id="si" style="background:var(--red)">Sí, borrar</button></div></div><button id="save" style="background:#fff;color:#111">Guardar piloto</button><button id="dl">Descargar PDF</button><button id="visita">Nueva visita de este piloto</button><button id="borrar">Eliminar piloto</button>
+<p id="msg" role="status"></p></section>
+<section id="prev"><label style="margin-top:0">Vista previa</label><canvas id="pv" width="1105" height="1430"></canvas></section>
+</main>
+<script src="pdf-lib.min.js"></script>
+<script>
+const PDFP=fetch("formato.pdf").then(r=>r.arrayBuffer()),BG=new Image();
+const $=i=>document.getElementById(i),pad=$('pad'),g=pad.getContext('2d'),pv=$('pv'),c=pv.getContext('2d');
+let signed=false,drawing=false;
+g.lineWidth=5;g.lineCap=g.lineJoin='round';g.strokeStyle='#111';
+const clean=s=>s.replace(/[^\x20-\x7E\xA0-\xFF]/g,'').trim();
+/* [texto, x, línea base desde arriba, ancho máximo, centrado] en puntos PDF */
+function items(){
+ const v=i=>clean($(i).value),[y,m,d]=$('fecha').value.split('-');
+ return [[v('nombre'),96,152.3,222,1],[v('cedula'),162,165.5,127,1],[v('expedida'),352,165.5,95,1],
+ [d||'',94,218.3,28,1],[m||'',125,218.3,33,1],[y||'',161,218.3,39,1],
+ [v('nombre'),182,615,350],[v('eps'),100,628.3,430],[v('celular'),126,641.5,400],[v('emergencia'),220,654.7,320]].filter(a=>a[0]);
+}
+function draw(){
+ const k=pv.width/612;c.clearRect(0,0,pv.width,pv.height);
+ if(BG.complete)c.drawImage(BG,0,0,pv.width,pv.height);
+ c.fillStyle='#000';
+ for(const [t,x,y,w,mid] of items()){
+  let s=10.5;c.font=s*k+'px Helvetica,Arial';
+  let tw=c.measureText(t).width/k;
+  if(tw>w){s*=w/tw;tw=w;c.font=s*k+'px Helvetica,Arial'}
+  c.fillText(t,(x+(mid?(w-tw)/2:0))*k,y*k);
+ }
+ if(signed)c.drawImage(pad,72*k,541*k,150*k,50*k);
+}
+const pos=e=>{const r=pad.getBoundingClientRect();return[(e.clientX-r.left)*900/r.width,(e.clientY-r.top)*300/r.height]};
+pad.onpointerdown=e=>{drawing=true;pad.setPointerCapture(e.pointerId);const p=pos(e);g.beginPath();g.moveTo(...p)};
+pad.onpointermove=e=>{if(!drawing)return;g.lineTo(...pos(e));g.stroke();signed=true;draw()};
+pad.onpointerup=pad.onpointercancel=()=>drawing=false;
+function clearSig(){g.clearRect(0,0,900,300);signed=false;draw()}
+$('clr').onclick=()=>{if(signed)$('conf').hidden=false};
+$('no').onclick=()=>$('conf').hidden=true;
+$('si').onclick=()=>{$('conf').hidden=true;clearSig()};
+document.querySelectorAll('#exo input').forEach(i=>i.oninput=draw);
+BG.onload=draw;BG.src="fondo.jpg";
+let db=null,clientes=[],prods=[],cur=null,id=null,armado=false;
+const F=['nombre','cedula','expedida','fecha','eps','celular','emergencia'];
+const hoy=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const money=n=>'$'+n.toLocaleString('es-CO');
+const sumar=l=>l.reduce((s,i)=>s+i.p,0),total=x=>sumar(x.items),pagado=x=>sumar(x.items.filter(i=>i.m));
+function norm(x){
+ if(!x.pagos)return x;
+ const {pagos,...r}=x,u=pagos[pagos.length-1];let credito=pagos.reduce((s,p)=>s+p.v,0);
+ r.items=x.items.flatMap(i=>Array.from({length:i.q||1},()=>{const o={n:i.n,p:i.p};if(u&&credito>=i.p){credito-=i.p;o.m=u.m;o.d=u.d}return o}));
+ return r;
+}
+function el(tag,text,cls,fn){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;if(fn)e.onclick=fn;return e}
+function row(text,...btns){const d=el('div','','row it');d.append(el('span',text),...btns);return d}
+const aviso=t=>$('aviso').textContent=t;
+let cola=Promise.resolve();
+const abrirDB=new Promise((ok,no)=>{const r=indexedDB.open('redline',1);r.onupgradeneeded=()=>{for(const s of['clientes','config'])r.result.createObjectStore(s,{keyPath:'k'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function idb(store,op,arg){const d=await abrirDB,rd=op==='getAll'||op==='get';return new Promise((ok,no)=>{const t=d.transaction(store,rd?'readonly':'readwrite'),r=t.objectStore(store)[op](arg);t.oncomplete=()=>ok(r.result);t.onerror=()=>no(t.error)})}
+function guardar(col,key,data){
+ const copia=data&&JSON.parse(JSON.stringify(data));
+ cola=cola.then(()=>idb(col,copia?'put':'delete',copia?{...copia,k:key}:key)).then(()=>aviso('')).catch(()=>aviso('No se pudo guardar el último cambio. Repítelo.'));
+}
+async function entregar(data,filename){
+ const cap=window.Capacitor;
+ if(cap?.isNativePlatform?.()){
+  const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(data)});
+  const w=await cap.Plugins.Filesystem.writeFile({path:filename,data:b64,directory:'CACHE'});
+  await cap.Plugins.Share.share({title:filename,url:w.uri,dialogTitle:'Guardar o compartir'});
+ }else{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click()}
+}
+const guardarProds=()=>guardar('config','productos',{lista:prods});
+function mover(n,d){
+ if(!prods.some(o=>o.n===n&&o.s!=null))return;
+ prods=prods.map(o=>o.n===n&&o.s!=null?{...o,s:Math.max(0,o.s+d)}:o);guardarProds();
+}
+function filaProd(p){
+ const c=el('input','','cant');c.inputMode='numeric';c.placeholder='Cant.';c.value=p.s??'';c.setAttribute('aria-label','Cantidad de '+p.n);
+ c.onchange=()=>{const t=c.value.replace(/\D/g,'');prods=prods.map(o=>{if(o.n!==p.n)return o;const {s,...r}=o;return t===''?r:{...r,s:+t}});guardarProds();render()};
+ return row(`${p.n}: ${money(p.p)}`,c,el('button','Quitar','',()=>{prods=prods.filter(o=>o.n!==p.n);guardarProds();render()}));
+}
+function ver(v){for(const n of ['vLista','vProd','vCli'])$(n).hidden=n!==v;$('nCli').classList.toggle('on',v!=='vProd');$('nProd').classList.toggle('on',v==='vProd');scrollTo(0,0);render()}
+function tab(c){$('cuenta').hidden=!c;$('exo').hidden=$('prev').hidden=c;$('tCu').classList.toggle('on',c);$('tEx').classList.toggle('on',!c);render()}
+function upsert(){const i=clientes.findIndex(x=>x.id===id),v={...cur,id};i<0?clientes.push(v):clientes[i]=v;guardar('clientes',id,cur);render()}
+function abrir(x){
+ id=x?x.id:null;cur=x?JSON.parse(JSON.stringify(x)):{items:[],fecha:hoy(),dia:hoy()};delete cur.id;$('conf').hidden=true;
+ F.forEach(k=>$(k).value=cur[k]||'');clearSig();$('msg').textContent='';
+ if(cur.firma){const im=new Image();im.onload=()=>{g.drawImage(im,0,0);signed=true;draw()};im.src=cur.firma}
+ armado=false;$('borrar').textContent='Eliminar piloto';ver('vCli');tab(!!x);
+}
+function render(){
+ const q=$('busca').value.toLowerCase(),dia=$('dia').value;
+ const vis=clientes.filter(x=>q?(x.nombre+' '+x.cedula).toLowerCase().includes(q):x.dia===dia);
+ const delDia=clientes.filter(x=>x.dia===dia),suma=m=>sumar(clientes.flatMap(x=>x.items).filter(i=>i.d===dia&&i.m===m));
+ $('resumen').textContent=`${delDia.length} pilotos. Efectivo ${money(suma('Efectivo'))}, transferencia ${money(suma('Transferencia'))}, por cobrar ${money(delDia.reduce((s,x)=>s+total(x)-pagado(x),0))}`;
+ $('lista').replaceChildren(...vis.map(x=>{const s=total(x)-pagado(x);return row(`${x.nombre}: ${s>0?'debe '+money(s):total(x)?'pagado':'sin consumo'}${q?' ('+x.dia+')':''}`,el('button','Abrir','',()=>abrir(x)))}));
+ if(!vis.length)$('lista').append(el('p','No hay pilotos para mostrar.'));
+ if(!($('plist').contains(document.activeElement)&&document.activeElement.tagName==='INPUT'))$('plist').replaceChildren(...prods.map(filaProd));
+ $('tCu').disabled=!id;$('visita').hidden=$('borrar').hidden=!id;
+ if(!cur)return;
+ $('quien').textContent=cur.nombre?`${cur.nombre} - CC ${cur.cedula||'sin registrar'}`:'';
+ const cats=[...new Set(prods.map(p=>p.c||'Otros'))];
+ $('menu').replaceChildren(...cats.flatMap(c=>[el('h3',c),...prods.filter(p=>(p.c||'Otros')===c).map(p=>{
+  const agotado=p.s===0;
+  const b=el('button',`${p.n} ${money(p.p)}${agotado?' · Agotado':p.s>0?' · quedan '+p.s:''}`,agotado?'agotado':'',()=>{cur.items.push({n:p.n,p:p.p});mover(p.n,-1);upsert()});
+  b.disabled=agotado;return b;
+ })]));
+ if(!prods.length)$('menu').textContent='Primero agrega tus productos en la pestaña Productos.';
+ $('items').replaceChildren(el('h3','Lo que ha pedido'),...cur.items.map(i=>{
+  const d=el('div','','it'),a=el('div','','act');
+  d.append(el('div',`${i.n}: ${money(i.p)}`),a);
+  const pagar=m=>()=>{i.m=m;i.d=hoy();upsert()};
+  const seguro=(t,fn)=>{const b=el('button',t,'',()=>{if(b.textContent===t){b.textContent='Toca otra vez para confirmar';return}fn()});return b};
+  if(i.m)a.append(el('span',`✓ Pagado (${i.m})`,'ok'),seguro('Anular pago',()=>{delete i.m;delete i.d;upsert()}));
+  else a.append(el('button','Pagó efectivo','',pagar('Efectivo')),el('button','Pagó transferencia','',pagar('Transferencia')),seguro('Quitar',()=>{cur.items.splice(cur.items.indexOf(i),1);mover(i.n,1);upsert()}));
+  return d;
+ }));
+ const s=total(cur)-pagado(cur);
+ $('saldo').textContent=`Por cobrar ${money(s)} (pagado ${money(pagado(cur))})`;
+ $('efe').disabled=$('tra').disabled=s<=0;
+}
+for(const [b,m] of [['efe','Efectivo'],['tra','Transferencia']])$(b).onclick=()=>{cur.items.forEach(i=>{if(!i.m){i.m=m;i.d=hoy()}});upsert()};
+$('save').onclick=()=>{
+ if(!$('nombre').value.trim()||!signed){$('msg').textContent='Falta el nombre o la firma.';return}
+ F.forEach(k=>cur[k]=$(k).value.trim());cur.firma=pad.toDataURL('image/png');
+ id=id||'c'+Date.now();upsert();$('msg').textContent=db?'Piloto guardado.':'Guardado solo mientras esta página esté abierta.';
+};
+$('visita').onclick=()=>{const v={};F.forEach(k=>v[k]=cur[k]);abrir(null);F.forEach(k=>$(k).value=k==='fecha'?hoy():v[k]||'');draw();$('msg').textContent='Que el piloto firme de nuevo y guarda.'};
+$('borrar').onclick=()=>{
+ if(!armado){armado=true;$('borrar').textContent='Toca otra vez para eliminar';return}
+ clientes=clientes.filter(x=>x.id!==id);guardar('clientes',id,null);cur=id=null;ver('vLista');
+};
+$('padd').onclick=()=>{
+ const n=$('pn').value.trim(),p=+$('pp').value.replace(/\D/g,'');if(!n||!p)return;
+ const t=$('ps').value.replace(/\D/g,''),nuevo={...prods.find(o=>o.n===n),n,p};if(t!=='')nuevo.s=+t;
+ prods=prods.filter(o=>o.n!==n).concat(nuevo);guardarProds();$('pn').value=$('pp').value=$('ps').value='';render();
+};
+$('nuevo').onclick=()=>abrir(null);$('tEx').onclick=()=>tab(false);$('tCu').onclick=()=>tab(true);
+$('nCli').onclick=()=>ver('vLista');$('nProd').onclick=()=>ver('vProd');
+$('dia').value=hoy();$('dia').oninput=$('busca').oninput=render;render();
+async function cargar(){
+ clientes=(await idb('clientes','getAll')).map(d=>norm({...d,id:d.k}));
+ const p=await idb('config','get','productos');prods=p?p.lista:[];render();
+}
+$('exp').onclick=async()=>{
+ try{await entregar(new Blob([JSON.stringify({clientes:clientes.map(({k,...r})=>r),productos:prods})],{type:'application/json'}),'respaldo-redline-'+hoy()+'.json')}
+ catch(e){aviso('No se pudo exportar el respaldo.')}
+};
+$('impb').onclick=()=>$('imp').click();
+$('imp').onchange=async()=>{
+ try{
+  const s=JSON.parse(await $('imp').files[0].text());
+  if(!Array.isArray(s.clientes)||!Array.isArray(s.productos))throw 0;
+  await idb('clientes','clear');for(const c of s.clientes)await idb('clientes','put',{...c,k:c.id});
+  await idb('config','put',{k:'productos',lista:s.productos});await cargar();aviso('Respaldo importado.');
+ }catch(e){aviso('Ese archivo no es un respaldo válido.')}
+ $('imp').value='';
+};
+(async()=>{
+ try{
+  navigator.storage?.persist?.();
+  if(!(await idb('config','get','sembrado'))){
+   const s=await (await fetch('seed.json')).json();
+   for(const c of s.clientes)await idb('clientes','put',{...c,k:c.id});
+   await idb('config','put',{k:'productos',lista:s.productos});await idb('config','put',{k:'sembrado'});
+  }
+  await cargar();
+ }catch(e){aviso('No se pudo abrir el almacenamiento del celular.')}
+})();
+$('dl').onclick=async()=>{
+ const msg=$('msg');msg.textContent='Generando PDF…';
+ try{
+  const {PDFDocument,StandardFonts}=PDFLib;
+  const doc=await PDFDocument.load(await PDFP),page=doc.getPage(0),f=await doc.embedFont(StandardFonts.Helvetica),H=page.getHeight();
+  for(const [t,x,y,w,mid] of items()){
+   let s=10.5,tw=f.widthOfTextAtSize(t,s);
+   if(tw>w){s*=w/tw;tw=w}
+   page.drawText(t,{x:x+(mid?(w-tw)/2:0),y:H-y,size:s,font:f});
+  }
+  if(signed)page.drawImage(await doc.embedPng(pad.toDataURL('image/png')),{x:72,y:H-591,width:150,height:50});
+  const data=new Blob([await doc.save()],{type:'application/pdf'});
+  const filename='Exoneracion_'+(clean($('nombre').value).replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,'_')||'RedLine')+'.pdf';
+  await entregar(data,filename);
+  msg.textContent='PDF listo.';
+ }catch(e){msg.textContent='No se pudo descargar el PDF. Intenta de nuevo.'}
+};
+</script></body></html>

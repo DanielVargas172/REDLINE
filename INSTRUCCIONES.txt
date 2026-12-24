@@ -1,0 +1,18 @@
+CÓMO OBTENER EL APK (sin Play Store)
+
+1. Crea una cuenta gratis en github.com y un repositorio nuevo, privado (botón "New").
+2. Descomprime este ZIP. En el repositorio toca "uploading an existing file" y arrastra TODO el contenido
+   de la carpeta (incluida la carpeta oculta .github). Toca "Commit changes".
+   Si .github no se sube, crea el archivo a mano: "Add file > Create new file", nombre
+   .github/workflows/apk.yml, y pega el contenido del archivo de este ZIP.
+3. Ve a la pestaña "Actions". Espera unos 5 a 10 minutos a que "Compilar APK" salga en verde.
+   Si no arranca solo, entra al flujo y toca "Run workflow".
+4. Abre la ejecución terminada, baja a "Artifacts" y descarga "RedLine-APK". Es un ZIP con app-debug.apk.
+5. Pasa el APK al Android, ábrelo y acepta "instalar apps de orígenes desconocidos".
+
+DATOS
+- Todo se guarda solo en ese celular. Al abrir la app por primera vez ya trae los 35 pilotos de prueba,
+  el piloto Daniel y los productos del menú.
+- En la pestaña Productos hay "Exportar respaldo" e "Importar respaldo". Haz un respaldo seguido:
+  si se desinstala la app o se borran sus datos, se pierde todo.
+- Al descargar una exoneración se abre el menú de Android para guardar el PDF o enviarlo por WhatsApp.
