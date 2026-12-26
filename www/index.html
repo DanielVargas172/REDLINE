@@ -1,4 +1,5 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="theme-color" content="#0b0c0f">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>RedLine: pilotos y cuentas</title>
 <meta name="claude:search" content="Control de una pista de motos. Se registra cada piloto con su exoneración firmada y descargable en PDF, se anota lo que consume y se cobra por cuenta, con resumen del día.">
@@ -30,12 +31,57 @@ nav{display:flex;gap:8px;max-width:1100px;margin:auto;padding:12px 16px 0}nav bu
 @media(min-width:860px){#prev{grid-column:2;grid-row:span 2}}
 #pvwrap{overflow:auto;max-height:78vh;-webkit-overflow-scrolling:touch;border-radius:6px;margin-top:8px}#pv{max-width:none}
 #fotoimg{width:100%;max-width:240px;border-radius:10px;display:block;margin:6px 0}
-</style></head><body><nav><button id="nCli" class="on">Pilotos</button></nav>
+</style>
+<style>
+:root{--bg:#0b0c0f;--panel:#14161b;--line:#252a33;--tx:#f4f5f7;--mut:#8d95a3;--red:#e30613;--ok:#4ade80}
+body{background:radial-gradient(1200px 500px at 50% -200px,#2a0a0d 0,transparent 70%),var(--bg);-webkit-tap-highlight-color:transparent}
+main{padding-bottom:120px}main:not([hidden]){animation:vin .3s ease}
+@keyframes vin{from{opacity:0}to{opacity:1}}@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;align-items:center;gap:12px;padding:12px 16px;background:rgba(11,12,15,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+#top::after{content:"";position:absolute;left:0;bottom:-1px;height:2px;width:90px;background:var(--red);box-shadow:0 0 14px var(--red)}
+#nCli{width:44px;height:44px;margin:0;padding:0;border-radius:50%;font-size:22px;flex:none}
+.brand{display:flex;flex-direction:column;min-width:0}.brand b{font-size:22px;font-weight:900;font-style:italic;letter-spacing:.02em;line-height:1}.brand b i{color:var(--red)}
+.brand small{color:var(--mut);font-size:12px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px}.plain{background:none;border:0;padding:0}
+h1{font-size:14px;letter-spacing:.14em;text-transform:uppercase;border:0;margin:0 0 4px;padding:0 0 0 12px;border-left:4px solid var(--red)}
+label{color:var(--mut);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin:14px 0 6px}
+input{background:#0e1014;border-radius:12px;padding:13px;transition:border-color .2s,box-shadow .2s}
+input:focus{outline:0;border-color:var(--red);box-shadow:0 0 0 3px rgba(227,6,19,.25)}
+button{border-radius:14px;transition:transform .12s,background .2s,box-shadow .2s;background:#1b1f27}button:active{transform:scale(.96)}button:disabled{opacity:.45}
+.dayrow{display:flex;gap:8px}.dayrow button{width:50px;margin:0;font-size:24px;padding:0;flex:none}.dayrow input{text-align:center;font-weight:700}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.stat{background:linear-gradient(160deg,#1c2028,#12141a);border:1px solid var(--line);border-radius:18px;padding:14px}
+.stat b{font-size:38px;font-style:italic;display:block;line-height:1}.stat:last-child b{color:var(--ok)}
+.stat span{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.1em}
+#lote{margin-top:12px;border:1px dashed #3a414e;background:transparent;font-size:14px}#busca{margin:12px 0}
+.card{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:10px;cursor:pointer;transition:transform .12s,border-color .2s}
+.card:hover{border-color:#3a414e}.card:active{transform:scale(.98)}.rise{animation:rise .45s both;animation-delay:calc(var(--i)*55ms)}
+.av{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;font-weight:900;font-size:20px;background:linear-gradient(135deg,#ff2a36,#8f0610)}
+.ct{flex:1;min-width:0}.ct b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ct small{color:var(--mut)}
+.chip{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;flex:none}.chip.ok{background:rgba(74,222,128,.14);color:var(--ok)}.chip.no{background:rgba(251,191,36,.14);color:#fbbf24}
+.vacio{text-align:center;color:var(--mut);padding:30px 0}
+.fab{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);width:auto!important;margin:0;padding:15px 24px;border:0!important;border-radius:999px;background:linear-gradient(135deg,#ff2a36,#c40510)!important;color:#fff;font-size:16px;font-weight:800;box-shadow:0 10px 30px rgba(227,6,19,.45);z-index:25}
+.hint{color:var(--mut);font-size:12px;text-align:center;margin:0 0 8px}
+#pvwrap{position:relative;overflow:hidden;aspect-ratio:1105/1430;max-height:none;margin-top:0;border-radius:12px;background:#fff;box-shadow:0 10px 34px rgba(0,0,0,.55);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#pv{position:absolute;inset:0;width:100%!important;height:100%;max-width:none;border-radius:0;transform-origin:0 0;will-change:transform}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:10px;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 12px);background:rgba(11,12,15,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+#bar button{margin:0;flex:1}#save{background:linear-gradient(135deg,#ff2a36,#c40510)!important;color:#fff!important;border:0!important;box-shadow:0 6px 20px rgba(227,6,19,.35)}
+#dl{background:#fff!important;color:#111!important;border:0!important}#borrar{color:#ff6b73;background:transparent}
+#msg,#aviso{font-size:14px}
+@media(min-width:860px){#pvwrap{max-width:640px;margin:auto}}
+main{grid-template-columns:minmax(0,1fr)}section,.wide,input{min-width:0}body{overflow-x:hidden}
+@media(min-width:860px){main{grid-template-columns:380px minmax(0,1fr)}}
+.zbar{display:flex;gap:8px;align-items:center;margin-bottom:8px}.zbar span{flex:1;font-weight:700}.zbar button{width:52px;margin:0;font-size:22px;padding:8px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><header id="top"><button id="nCli" aria-label="Volver" hidden>←</button><div class="brand"><b>RED<i>LINE</i></b><small id="sub">Control de pilotos</small></div></header>
 <p id="aviso" role="status" style="text-align:center;color:#ffb4b4;margin:8px"></p>
-<main id="vLista"><section class="wide"><button id="nuevo" style="margin-top:0;background:var(--red)">Nuevo piloto</button>
-<label for="dia">Día</label><input id="dia" type="date"><div id="resumen" class="it"></div><button id="lote">Descargar PDF del día (firmados)</button>
-<label for="busca">Buscar por nombre o cédula (todos los días)</label><input id="busca"><div id="lista"></div><h1 style="margin-top:20px">Respaldo</h1><button id="exp">Exportar respaldo</button><button id="impb">Importar respaldo</button><input type="file" id="imp" accept=".json,application/json" hidden></section></main>
-<main id="vCli" hidden><section id="exo"><h1>Datos del piloto</h1>
+<main id="vLista"><section class="wide plain"><button id="nuevo" class="fab">+ Nuevo piloto</button>
+<div class="dayrow"><button id="dprev" aria-label="Día anterior">‹</button><input id="dia" type="date" aria-label="Día"><button id="dnext" aria-label="Día siguiente">›</button></div>
+<div class="stats"><div class="stat"><b id="sN">0</b><span>Pilotos</span></div><div class="stat"><b id="sF">0</b><span>Con firma</span></div></div>
+<div id="resumen" hidden></div><button id="lote">Descargar PDF del día</button>
+<input id="busca" type="search" placeholder="Buscar por nombre o cédula (todos los días)" aria-label="Buscar">
+<div id="lista"></div><h1 style="margin-top:20px">Respaldo</h1><button id="exp">Exportar respaldo</button><button id="impb">Importar respaldo</button><input type="file" id="imp" accept=".json,application/json" hidden></section></main>
+<main id="vCli" hidden><section id="prev"><div class="zbar"><span id="zv">Zoom 100%</span><button id="zm" aria-label="Alejar">−</button><button id="zp" aria-label="Acercar">+</button></div><div class="hint">Pellizca con los dedos para acercar · doble toque para ampliar</div><div id="pvwrap"><canvas id="pv" width="2550" height="3300"></canvas></div></section><section id="exo"><h1>Datos del piloto</h1>
 <label for="cedula">Cédula de ciudadanía</label><input id="cedula" inputmode="numeric">
 <label for="nombre">Nombre completo</label><input id="nombre" autocomplete="off">
 <label for="expedida">Expedida en</label><input id="expedida">
@@ -47,10 +93,10 @@ nav{display:flex;gap:8px;max-width:1100px;margin:auto;padding:12px 16px 0}nav bu
 <div class="grid"><button id="fCam" type="button">Tomar foto</button><button id="fSub" type="button">Subir foto</button></div>
 <button id="fQuitar" type="button" hidden>Quitar foto</button>
 <input type="file" id="fIn1" accept="image/*" capture="environment" hidden><input type="file" id="fIn2" accept="image/*" hidden>
-</section><section id="prev"><div class="row"><b>Exoneración</b><span id="zv">Zoom 100%</span><button id="zm" aria-label="Alejar">−</button><button id="zp" aria-label="Acercar">+</button></div><div id="pvwrap"><canvas id="pv" width="1105" height="1430"></canvas></div></section><section id="firmab"><label>Firma con el dedo</label><canvas id="pad" width="900" height="300"></canvas>
-<p id="lockmsg" class="ok" hidden>🔒 Firma guardada. Ya no se puede modificar.</p><button id="clr">Borrar firma</button><div id="conf" hidden><p>¿Seguro que quieres borrar la firma?</p><div class="grid"><button id="no">No, conservarla</button><button id="si" style="background:var(--red)">Sí, borrar</button></div></div><button id="save" style="background:#fff;color:#111">Guardar piloto</button><button id="dl">Descargar PDF</button><button id="visita">Nueva visita de este piloto</button><button id="borrar">Eliminar piloto</button>
+</section><section id="firmab"><label>Firma con el dedo</label><canvas id="pad" width="900" height="300"></canvas>
+<p id="lockmsg" class="ok" hidden>🔒 Firma guardada. Ya no se puede modificar.</p><button id="clr">Borrar firma</button><div id="conf" hidden><p>¿Seguro que quieres borrar la firma?</p><div class="grid"><button id="no">No, conservarla</button><button id="si" style="background:var(--red)">Sí, borrar</button></div></div><button id="visita">Nueva visita de este piloto</button><button id="borrar">Eliminar piloto</button>
 <p id="msg" role="status"></p></section>
-</main>
+<div id="bar"><button id="save">Guardar piloto</button><button id="dl">Descargar PDF</button></div></main>
 <script src="pdf-lib.min.js"></script>
 <script>
 const PDFP=fetch("formato.pdf").then(r=>r.arrayBuffer()),BG=new Image();
@@ -89,8 +135,6 @@ function clearSig(){g.clearRect(0,0,900,300);signed=false;draw()}
 $('clr').onclick=()=>{if(signed)$('conf').hidden=false};
 $('no').onclick=()=>$('conf').hidden=true;
 $('si').onclick=()=>{$('conf').hidden=true;clearSig()};
-let z=1;const setz=v=>{z=Math.min(3,Math.max(1,v));$('pv').style.width=z*100+'%';$('zv').textContent='Zoom '+Math.round(z*100)+'%'};
-$('zp').onclick=()=>setz(z+.5);$('zm').onclick=()=>setz(z-.5);
 document.querySelectorAll('#exo input').forEach(i=>i.oninput=draw);
 BG.onload=draw;BG.src="fondo.jpg";
 let clientes=[],prods=[],cur=null,id=null,armado=false,foto='',cola=Promise.resolve();
@@ -117,20 +161,29 @@ async function cargar(){
  clientes=(await idb('clientes','getAll')).map(d=>({...d,id:d.k}));
  const p=await idb('config','get','productos');prods=p?p.lista:[];render();
 }
-function ver(v){for(const n of ['vLista','vCli'])$(n).hidden=n!==v;scrollTo(0,0);render()}
+let animar=true;
+function ver(v){for(const n of ['vLista','vCli'])$(n).hidden=n!==v;$('nCli').hidden=v==='vLista';$('sub').textContent=v==='vLista'?'Control de pilotos':((cur&&cur.nombre)||'Nuevo piloto');if(v==='vLista')animar=true;resetZoom();scrollTo(0,0);render()}
+function tarjeta(x,i,q){
+ const c=el('div','','card'+(animar?' rise':''));c.style.setProperty('--i',Math.min(i,12));c.tabIndex=0;c.setAttribute('role','button');
+ let av;if(x.foto){av=new Image();av.src=x.foto;av.alt='';av.className='av'}else av=el('div',(x.nombre||'?').trim().charAt(0).toUpperCase(),'av');
+ const t=el('div','','ct');t.append(el('b',x.nombre||'Sin nombre'),el('small',`CC ${x.cedula||'sin registrar'}${q?' · '+x.dia:''}`));
+ c.append(av,t,el('span',x.firma?'Firmada':'Sin firma','chip '+(x.firma?'ok':'no')));
+ c.onclick=()=>abrir(x);c.onkeydown=e=>{if(e.key==='Enter')abrir(x)};return c;
+}
+function cuenta(e,n){const a=+e.textContent||0;if(a===n)return;const t0=performance.now(),f=t=>{const k=Math.min(1,(t-t0)/450);e.textContent=Math.round(a+(n-a)*k);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 function upsert(){const i=clientes.findIndex(x=>x.id===id),v={...cur,id};i<0?clientes.push(v):clientes[i]=v;guardar(id,cur);render()}
 function abrir(x){
  id=x?x.id:null;cur=x?JSON.parse(JSON.stringify(x)):{fecha:hoy(),dia:hoy()};delete cur.id;delete cur.k;$('conf').hidden=true;
  F.forEach(k=>$(k).value=cur[k]||'');clearSig();$('msg').textContent='';foto=cur.foto||'';verFoto();
  lock(!!cur.firma);if(cur.firma){const im=new Image();im.onload=()=>{g.drawImage(im,0,0);signed=true;draw()};im.src=cur.firma}
- armado=false;$('borrar').textContent='Eliminar piloto';ver('vCli');if(!x)setTimeout(()=>$('cedula').focus(),50);
+ armado=false;$('borrar').textContent='Eliminar piloto';ver('vCli');
 }
 function render(){
  const q=$('busca').value.toLowerCase(),dia=$('dia').value;
  const vis=clientes.filter(x=>q?((x.nombre||'')+' '+(x.cedula||'')).toLowerCase().includes(q):x.dia===dia).sort((a,b)=>String(b.id).localeCompare(String(a.id)));
- $('resumen').textContent=`${clientes.filter(x=>x.dia===dia).length} pilotos el ${dia}`;
- $('lista').replaceChildren(...vis.map(x=>row(`${x.firma?'✓ ':''}${x.foto?'📷 ':''}${x.nombre} - CC ${x.cedula||'sin registrar'}${q?' ('+x.dia+')':''}`,el('button','Abrir','',()=>abrir(x)))));
- if(!vis.length)$('lista').append(el('p','No hay pilotos para mostrar.'));
+ const delDia=clientes.filter(x=>x.dia===dia);cuenta($('sN'),delDia.length);cuenta($('sF'),delDia.filter(x=>x.firma).length);
+ $('lista').replaceChildren(...vis.map((x,i)=>tarjeta(x,i,q)));
+ if(vis.length)animar=false;else $('lista').append(el('p','No hay pilotos para mostrar.','vacio'));
  const fi=clientes.filter(x=>x.dia===dia&&x.firma).length;
  $('lote').textContent=`Descargar PDF del día: ${fi} con firma`;$('lote').disabled=!fi;
  $('visita').hidden=$('borrar').hidden=!id;
@@ -177,6 +230,31 @@ async function comprimir(file){
 }
 for(const i of ['fIn1','fIn2'])$(i).onchange=async()=>{const f=$(i).files[0];$(i).value='';if(!f)return;try{foto=await comprimir(f);verFoto()}catch(e){$('msg').textContent='No se pudo leer la foto.'}};
 $('fCam').onclick=()=>$('fIn1').click();$('fSub').onclick=()=>$('fIn2').click();$('fQuitar').onclick=()=>{foto='';verFoto()};
+const wrap=$('pvwrap'),cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+let sc=1,tx=0,ty=0,d0=1,s0=1,tap=0,prev=null,moved=false;
+function pintar(){const w=wrap.clientWidth,h=wrap.clientHeight;sc=cl(sc,1,4);tx=cl(tx,w-w*sc,0);ty=cl(ty,h-h*sc,0);$('pv').style.transform=`translate(${tx}px,${ty}px) scale(${sc})`;$('zv').textContent='Zoom '+Math.round(sc*100)+'%';wrap.style.touchAction=sc>1.01?'none':'pan-y'}
+function resetZoom(){sc=1;tx=ty=0;pintar()}
+function zoomEn(cx,cy,s1){const px=(cx-tx)/sc,py=(cy-ty)/sc;sc=cl(s1,1,4);tx=cx-px*sc;ty=cy-py*sc;pintar()}
+const T=e=>{const r=wrap.getBoundingClientRect();return[...e.touches].map(t=>[t.clientX-r.left,t.clientY-r.top])};
+wrap.addEventListener('touchstart',e=>{const p=T(e);
+ if(p.length===2){e.preventDefault();d0=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])||1;s0=sc;prev=null;moved=true}
+ else if(p.length===1){prev=p[0];moved=false;if(sc>1.01)e.preventDefault()}
+},{passive:false});
+wrap.addEventListener('touchmove',e=>{const p=T(e);
+ if(p.length===2){e.preventDefault();zoomEn((p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2,s0*Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])/d0)}
+ else if(p.length===1&&prev){if(Math.abs(p[0][0]-prev[0])+Math.abs(p[0][1]-prev[1])>6)moved=true;if(sc>1.01){e.preventDefault();tx+=p[0][0]-prev[0];ty+=p[0][1]-prev[1];prev=p[0];pintar()}}
+},{passive:false});
+wrap.addEventListener('touchend',e=>{
+ if(e.touches.length===1){prev=T(e)[0];return}
+ if(e.touches.length===0&&!moved&&e.changedTouches.length===1){const t=Date.now();
+  if(t-tap<300){const r=wrap.getBoundingClientRect(),c=e.changedTouches[0];sc>1.2?resetZoom():zoomEn(c.clientX-r.left,c.clientY-r.top,2.5);tap=0}else tap=t}
+});
+wrap.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.shiftKey)return;e.preventDefault();const r=wrap.getBoundingClientRect();zoomEn(e.clientX-r.left,e.clientY-r.top,sc*(e.deltaY<0?1.2:1/1.2))},{passive:false});
+if(matchMedia('(pointer:fine)').matches)wrap.addEventListener('dblclick',e=>{const r=wrap.getBoundingClientRect();sc>1.2?resetZoom():zoomEn(e.clientX-r.left,e.clientY-r.top,2.5)});
+$('nombre').addEventListener('input',()=>{if(!$('vCli').hidden)$('sub').textContent=$('nombre').value.trim()||'Nuevo piloto'});
+const mover=n=>{const d=new Date($('dia').value+'T12:00:00');d.setDate(d.getDate()+n);$('dia').value=d.toISOString().slice(0,10);animar=true;render()};
+$('zp').onclick=()=>zoomEn(wrap.clientWidth/2,wrap.clientHeight/2,Math.round(sc*10+1)/10);$('zm').onclick=()=>zoomEn(wrap.clientWidth/2,wrap.clientHeight/2,Math.round(sc*10-1)/10);
+$('dprev').onclick=()=>mover(-1);$('dnext').onclick=()=>mover(1);
 $('nuevo').onclick=()=>abrir(null);$('nCli').onclick=()=>ver('vLista');
 $('dia').value=hoy();$('dia').oninput=$('busca').oninput=render;render();
 $('exp').onclick=async()=>{
